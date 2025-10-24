@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Evaluation Sheet - Final (All-in-one)</title>
+
+<!-- Cropper.js (for cropping) -->
+<link  href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+<!-- html2pdf for PDF export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+/* A4 & font */
+@page{ size: A4; margin: 0; }
+:root{ --a4-w:210mm; --a4-h:297mm; }
+html,body{ height:100%; margin:0; padding:0; font-family:"Times New Roman", Times, serif; background:#f2f2f2; }
+
+/* Control bar */
+.controls{
+  background:#fff; padding:10px; display:flex; gap:10px; align-items:center; justify-content:center;
+  box-shadow:0 2px 6px rgba(0,0,0,0.08);
+  flex-wrap:wrap;
+}
+.controls input[type="file"], .controls input[type="text"], .controls button{ font-family:inherit; font-size:14px; }
+
+/* Page container */
+.page{
+  width:var(--a4-w); min-height:var(--a4-h); margin:18px auto; background:#fff;
+  padding:18mm; box-sizing:border-box; box-shadow:0 0 6px rgba(0,0,0,0.06); color:#000; font-size:14px;
+  direction:ltr;
+}
+
+/* header with logos and title */
+.header{ display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.header img.logo{ width:90px; height:auto; display:block; }
+.header-center{ text-align:center; flex:1; }
+.header-center .uni-line{ line-height:1.3; font-size:14px; }
+#titleDisplay{ font-weight:700; font-size:16px; margin-top:6px; }
+
+/* student photo block */
+.photo-box{ text-align:center; margin-top:6px; }
+.photo{ width:130px; height:130px; border:1px solid #000; object-fit:cover; background:transparent; display:block; }
+
+/* fields */
+.fields{ display:flex; gap:12px; margin:10px 0; align-items:center; }
+.field-label{ min-width:90px; }
+.field-input{ border:0; border-bottom:1px solid #000; padding:2px 6px; font-family:inherit; font-size:14px; }
+
+/* table with alternating row colors */
+table.eval{ width:100%; border-collapse:collapse; margin-top:6px; table-layout:fixed; }
+table.eval th, table.eval td{ border:1px solid #000; padding:6px 8px; text-align:center; vertical-align:middle; font-size:14px; }
+table.eval th{ background:#d9e2f3; font-weight:700; }
+table.eval tbody tr:nth-child(odd){ background:#D3DFEE; } /* colored row */
+table.eval tbody tr:nth-child(even){ background:#FFFFFF; } /* white row */
+table.eval td.left{ text-align:left; padding-left:10px; }
+
+/* Recommendation color */
+.reco-title{ font-weight:700; color:#7030A0; margin-bottom:6px; }
+
+/* score box */
+.score-box{ width:160px; border:1px solid #000; padding:8px; text-align:center; margin-left:auto; margin-top:8px; }
+
+/* bottom area (signatures + ID card) */
+.bottom{ display:flex; justify-content:space-between; margin-top:12px; gap:12px; }
+.reco{ flex:1.5; font-size:14px; }
+.sigs{ flex:1; text-align:center; }
+.signature-line{ height:36px; border-bottom:1px solid #000; margin:8px 0; }
+.idcard-box{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+.idcard{ width:140px; height:90px; border:1px solid #000; object-fit:cover; }
+
+/* modal cropper */
+.modal {
+  position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+  background: rgba(0,0,0,0.6); z-index:9999;
+}
+.modal .modal-content{
+  background:#fff; padding:12px; border-radius:6px; max-width:90%; max-height:90%; overflow:auto;
+}
+.modal .crop-container{ max-width:800px; max-height:600px; }
+.modal .controls{ justify-content:flex-end; }
+
+/* hide controls when printing */
+@media print {
+  .controls{ display:none; }
+  body{ background:#fff; }
+  .page{ box-shadow:none; margin:0; padding:18mm; }
+}
+</style>
+</head>
+<body>
+
+<!-- CONTROL BAR -->
+<div class="controls">
+  <label>Custom Title:
+    <input id="titleInput" type="text" placeholder="Leave empty for default (optional)">
+  </label>
+
+  <label>Student Photo:
+    <input id="photoInput" type="file" accept="image/*">
+  </label>
+
+  <label>ID Card:
+    <input id="idInput" type="file" accept="image/*">
+  </label>
+
+  <button id="generateBtn">Generate PDF</button>
+</div>
+
+<!-- A4 PAGE -->
+<div id="printable" class="page" lang="en">
+
+  <!-- HEADER: logos + center -->
+  <div class="header">
+    <img class="logo" src="https://a.top4top.io/p_3584pejxn2.jpg" alt="University Logo">
+    <div class="header-center">
+      <div class="uni-line">BeniSuefUniversit Faculty of Nursing</div>
+      <div class="uni-line">Maternity and newborn health nursing department</div>
+      <div id="titleDisplay">Evaluation Sheet of antenatal clinic area</div>
+
+      <div class="photo-box">
+        <div style="font-size:12px;">Student photo</div>
+        <img id="studentPhoto" class="photo" src="">
+      </div>
+    </div>
+    <img class="logo" src="https://l.top4top.io/p_3584gmzef1.jpg" alt="Faculty Logo">
+  </div>
+
+  <!-- FIELDS -->
+  <div class="fields">
+    <div><span class="field-label">Group:</span><input id="groupInput" class="field-input" type="text"></div>
+    <div><span class="field-label">Student name:</span><input id="nameInput" class="field-input" type="text"></div>
+  </div>
+
+  <!-- EVALUATION TABLE -->
+  <table class="eval" aria-label="Evaluation table">
+    <colgroup>
+      <col style="width:60%">
+      <col style="width:20%">
+      <col style="width:20%">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Items</th>
+        <th>Student grade</th>
+        <th>Total grade</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="left">Absenteeism</td><td><input class="table-input"></td><td>4</td></tr>
+      <tr><td class="left">Uniform, general appearance</td><td></td><td>6</td></tr>
+      <tr><td class="left">-Tidy</td><td><input class="table-input"></td><td></td></tr>
+      <tr><td class="left">-Clean</td><td><input class="table-input"></td><td></td></tr>
+      <tr><td class="left">-Kits</td><td><input class="table-input"></td><td></td></tr>
+      <tr><td class="left">Attitude</td><td><input class="table-input"></td><td>10</td></tr>
+      <tr><td class="left">sheet</td><td><input class="table-input"></td><td>5</td></tr>
+      <tr><td class="left">Presentation</td><td><input class="table-input"></td><td>10</td></tr>
+      <tr><td class="left">Practice and activity</td><td><input class="table-input"></td><td>10</td></tr>
+      <tr><td class="left">Clinical exam</td><td><input class="table-input"></td><td>10</td></tr>
+      <tr><td class="left">Written exam</td><td><input class="table-input"></td><td>15</td></tr>
+      <tr><td class="left">Mother class</td><td><input class="table-input"></td><td>10</td></tr>
+      <tr><td class="left" style="font-weight:700;">Total</td><td></td><td>80</td></tr>
+    </tbody>
+  </table>
+
+  <!-- score box -->
+  <div class="score-box">
+    <div>80/4=20</div>
+    <div>Score=</div>
+  </div>
+
+  <!-- bottom: recommendation + signatures + ID card -->
+  <div class="bottom">
+    <div class="reco">
+      <div class="reco-title">Recommendation</div>
+      <div>Passed the round………………</div>
+      <div>Passed but need more practice …………………..</div>
+      <div>Not pass the round</div>
+    </div>
+
+    <div class="sigs">
+      <div>Staff Signature:</div>
+      <div class="signature-line"></div>
+
+      <div style="display:flex; justify-content:space-around; align-items:flex-start;">
+        <div style="flex:1;">
+          <div>Student Signature:</div>
+          <div class="signature-line"></div>
+        </div>
+
+        <div class="idcard-box" style="flex:0 0 160px;">
+          <img id="idCard" class="idcard" src="">
+          <div style="font-size:12px;">ID Card</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL for cropping -->
+<div id="cropModal" class="modal" role="dialog" aria-hidden="true">
+  <div class="modal-content">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+      <div style="font-weight:700">Crop & adjust student photo</div>
+      <div>
+        <button id="btnCancelCrop" class="btn">Cancel</button>
+        <button id="btnApplyCrop" class="btn">Done</button>
+      </div>
+    </div>
+    <div style="margin-top:8px;">
+      <div class="crop-container">
+        <img id="cropImage" src="" style="max-width:100%; display:block;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let cropper = null;
+const cropModal = document.getElementById('cropModal');
+const cropImage = document.getElementById('cropImage');
+const studentPhoto = document.getElementById('studentPhoto');
+
+function openCropModalWithDataURL(dataURL){
+  cropImage.src = dataURL;
+  cropImage.onload = () => {
+    if(cropper) { cropper.destroy(); cropper = null; }
+    cropper = new Cropper(cropImage, {
+      viewMode: 1,
+      autoCropArea: 1,
+      responsive: true,
+      background: false,
+      movable: true,
+      zoomable: true,
+      rotatable: false,
+      scalable: false,
+      aspectRatio: NaN
+    });
+    cropModal.style.display = 'flex';
+    cropModal.setAttribute('aria-hidden','false');
+  };
+}
+
+const photoInput = document.getElementById('photoInput');
+photoInput.addEventListener('change', (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    openCropModalWithDataURL(ev.target.result);
+  };
+  reader.readAsDataURL(f);
+});
+
+document.getElementById('btnCancelCrop').addEventListener('click', ()=>{
+  if(cropper){ cropper.destroy(); cropper = null; }
+  cropModal.style.display = 'none';
+  cropModal.setAttribute('aria-hidden','true');
+});
+
+document.getElementById('btnApplyCrop').addEventListener('click', ()=>{
+  if(!cropper){ cropModal.style.display='none'; return; }
+  const canvas = cropper.getCroppedCanvas({
+    width: 400, height: 400, imageSmoothingQuality: 'high'
+  });
+  studentPhoto.src = canvas.toDataURL('image/png');
+  cropper.destroy(); cropper = null;
+  cropModal.style.display = 'none';
+  cropModal.setAttribute('aria-hidden','true');
+});
+
+/* ID Card upload */
+const idInput = document.getElementById('idInput');
+const idCardImg = document.getElementById('idCard');
+idInput.addEventListener('change', (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => { idCardImg.src = ev.target.result; };
+  reader.readAsDataURL(f);
+});
+
+/* Title input */
+const titleInput = document.getElementById('titleInput');
+const titleDisplay = document.getElementById('titleDisplay');
+titleInput.addEventListener('input', ()=> {
+  titleDisplay.textContent = titleInput.value.trim() || 'Evaluation Sheet of antenatal clinic area';
+});
+
+/* Generate PDF */
+document.getElementById('generateBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('nameInput').value.trim();
+  const filename = name ? `Evaluation_Sheet_${name.replace(/\s+/g,'_')}.pdf` : 'Evaluation_Sheet.pdf';
+  const element = document.getElementById('printable');
+
+  const opt = {
+    margin:[10,10,10,10],
+    filename: filename,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+  html2pdf().set(opt).from(element).save();
+});
+
+cropModal.addEventListener('click', (ev)=>{
+  if(ev.target === cropModal){
+    if(cropper){ cropper.destroy(); cropper=null; }
+    cropModal.style.display='none';
+    cropModal.setAttribute('aria-hidden','true');
+  }
+});
+</script>
+</body>
+</html>
